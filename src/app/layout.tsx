@@ -45,6 +45,15 @@ const bespokeStencil = localFont({
 
 export const dynamic = "force-dynamic";
 
+const icons: Metadata["icons"] = {
+  icon: [
+    { url: "/favicon/32.png?v=3", sizes: "32x32", type: "image/png" },
+    { url: "/favicon/48.png?v=3", sizes: "48x48", type: "image/png" },
+    { url: "/favicon/512.png?v=3", sizes: "512x512", type: "image/png" },
+  ],
+  apple: [{ url: "/favicon/180.png?v=3", sizes: "180x180", type: "image/png" }],
+};
+
 export async function generateMetadata(): Promise<Metadata> {
   let cms;
   try {
@@ -53,6 +62,7 @@ export async function generateMetadata(): Promise<Metadata> {
     if (!(error instanceof CmsUnavailableError)) throw error;
     return {
       title: "PrimeFix",
+      icons,
       robots: { index: false, follow: false },
     };
   }
@@ -68,6 +78,7 @@ export async function generateMetadata(): Promise<Metadata> {
     keywords: meta.keywords,
     authors: [{ name: cms.site.legalName }],
     category: "Home services",
+    icons,
     // Page-level generateMetadata / metadataFor owns canonical, robots, and OG URL.
     openGraph: {
       type: "website",
