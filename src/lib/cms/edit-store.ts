@@ -1,6 +1,12 @@
 import { clearReveal } from "./reveal";
 import type { CmsDocument } from "./types";
 
+declare global {
+  interface Window {
+    __CMS__?: CmsDocument;
+  }
+}
+
 let draft: CmsDocument | null = null;
 let adopted: CmsDocument | null = null;
 let editing = false;
