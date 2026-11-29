@@ -44,8 +44,8 @@ function getGtag(): GtagFn | null {
 }
 
 /**
- * Fires GA4 `generate_lead` only when cookie consent is accepted and gtag is present.
- * Skips silently on Reject / no GA / duplicate dedupeKey. Never sends PII fields.
+ * Fires GA4 `generate_lead` only after cookie Accept, once gtag is present.
+ * Skips silently before Accept, or on a duplicate dedupeKey. Never sends PII fields.
  */
 export function trackGenerateLead(input: GenerateLeadParams) {
   if (typeof window === "undefined") return false;

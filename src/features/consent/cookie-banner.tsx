@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import {
-  clearGoogleAnalyticsCookies,
   COOKIE_CONSENT_EVENT,
   COOKIE_CONSENT_OPEN_EVENT,
+  clearAnalyticsCookies,
+  clearCookieConsent,
+  denyAnalyticsConsent,
+  grantAnalyticsConsent,
   readCookieConsent,
-  setGoogleAnalyticsDisabled,
   writeCookieConsent,
-  type CookieConsentValue,
 } from "@/lib/cookie-consent";
 import { routes } from "@/lib/site";
 import styles from "./cookie-banner.module.css";
@@ -35,21 +36,64 @@ export function CookieBanner() {
   const consent = useSyncExternalStore(subscribeConsent, readCookieConsent, () => null);
   const [forced, setForced] = useState(false);
 
+  const accepted = consent === "accepted";
+  const showStatus = accepted && forced;
+
   useEffect(() => {
     const onOpen = () => setForced(true);
     window.addEventListener(COOKIE_CONSENT_OPEN_EVENT, onOpen);
     return () => window.removeEventListener(COOKIE_CONSENT_OPEN_EVENT, onOpen);
   }, []);
 
-  if (admin || !mounted) return null;
-  if (consent && !forced) return null;
+  useEffect(() => {
+    if (!showStatus) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setForced(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showStatus]);
 
-  const choose = (value: CookieConsentValue) => {
-    setGoogleAnalyticsDisabled(value === "rejected");
-    if (value === "rejected") clearGoogleAnalyticsCookies();
-    writeCookieConsent(value);
+  if (admin || !mounted) return null;
+  if (accepted && !forced) return null;
+
+  const accept = () => {
+    writeCookieConsent("accepted");
+    grantAnalyticsConsent();
     setForced(false);
   };
+
+  const withdraw = () => {
+    denyAnalyticsConsent();
+    clearAnalyticsCookies();
+    clearCookieConsent();
+    setForced(false);
+  };
+
+  if (showStatus) {
+    return (
+      <aside className={styles.slot} aria-label="Cookie settings" role="dialog" aria-live="polite">
+        <div className={styles.panel}>
+          <p className={styles.copy}>
+            Analytics cookies: accepted. This choice is already saved and is used on later visits.
+            See our{" "}
+            <Link href={routes.privacy} className={styles.link}>
+              Privacy Policy
+            </Link>
+            .
+          </p>
+          <div className={styles.actions}>
+            <button type="button" className={styles.close} onClick={withdraw}>
+              Withdraw consent
+            </button>
+            <button type="button" className={styles.close} onClick={() => setForced(false)}>
+              Close
+            </button>
+          </div>
+        </div>
+      </aside>
+    );
+  }
 
   return (
     <aside className={styles.slot} aria-label="Cookie consent" role="dialog" aria-live="polite">
@@ -62,10 +106,7 @@ export function CookieBanner() {
           .
         </p>
         <div className={styles.actions}>
-          <button type="button" className={styles.reject} onClick={() => choose("rejected")}>
-            Reject
-          </button>
-          <button type="button" className={styles.accept} onClick={() => choose("accepted")}>
+          <button type="button" className={styles.accept} onClick={accept}>
             Accept
           </button>
         </div>

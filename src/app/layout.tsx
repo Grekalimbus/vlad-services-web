@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo_Black, Inter } from "next/font/google";
 import localFont from "next/font/local";
 import Script from "next/script";
+import { ConsentAnalytics } from "@/features/consent/analytics";
 import { CmsUnavailableError } from "@/lib/cms/errors";
 import { loadCms } from "@/lib/cms/load";
 import { pageMeta, publicOrigin } from "@/lib/seo";
@@ -113,6 +114,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} ${display.variable} ${technor.variable} ${bespokeStencil.variable}`}>
       <body className={styles.body}>
+        <ConsentAnalytics />
         {children}
         <Script id="mcjs" strategy="lazyOnload">
           {`!function(c,h,i,m,p){m=c.createElement(h),p=c.getElementsByTagName(h)[0],m.async=1,m.src=i,p.parentNode.insertBefore(m,p)}(document,"script","https://chimpstatic.com/mcjs-connected/js/users/fd729067f80f2636fa3af1284/f7e51600948470605b7f2acd3.js");`}

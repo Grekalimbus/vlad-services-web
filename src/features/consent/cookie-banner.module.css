@@ -43,12 +43,11 @@
 
 .actions {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 0.45rem;
+	grid-template-columns: 1fr;
+	gap: 0.5rem;
 }
 
-.accept,
-.reject {
+.accept {
 	display: inline-flex;
 	min-height: 2.25rem;
 	align-items: center;
@@ -75,15 +74,24 @@
 	background: color-mix(in srgb, var(--accent) 88%, #000);
 }
 
-.reject {
-	background: #fff;
-	border-color: var(--border);
-	color: #2a3340;
+.close {
+	display: inline-flex;
+	min-height: 2.25rem;
+	align-items: center;
+	justify-content: center;
+	border-radius: 9999px;
+	border: 1px solid color-mix(in srgb, var(--border) 88%, #2580cd);
+	background: transparent;
+	padding-inline: 0.75rem;
+	font-size: 0.78rem;
+	font-weight: 700;
+	letter-spacing: 0.01em;
+	color: #3a4450;
+	cursor: pointer;
 }
 
-.reject:hover {
-	border-color: color-mix(in srgb, var(--border) 55%, #2580cd);
-	background: #f4f8fb;
+.close:hover {
+	background: #f7fafc;
 }
 
 @keyframes cookie-in {
@@ -110,7 +118,7 @@
 	}
 
 	.accept,
-	.reject {
+	.close {
 		min-height: 2.1rem;
 		font-size: 0.72rem;
 	}

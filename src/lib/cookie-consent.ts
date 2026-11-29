@@ -54,50 +54,110 @@ export function openCookieConsentBanner() {
   window.dispatchEvent(new Event(COOKIE_CONSENT_OPEN_EVENT));
 }
 
-/** Toggle the GA disable flag for an already-injected tag in this page session. */
-export function setGoogleAnalyticsDisabled(
-  disabled: boolean,
-  measurementId = GA_MEASUREMENT_ID,
-) {
+const CONSENT_GRANTED = {
+  ad_storage: "granted",
+  ad_user_data: "granted",
+  ad_personalization: "granted",
+  analytics_storage: "granted",
+} as const;
+
+const CONSENT_DENIED = {
+  ad_storage: "denied",
+  ad_user_data: "denied",
+  ad_personalization: "denied",
+  analytics_storage: "denied",
+} as const;
+
+type GtagFn = (...args: unknown[]) => void;
+
+type ConsentWindow = Window & { gtag?: GtagFn; __primefixConsentGranted?: number };
+
+/** Flip Consent Mode to granted after Accept. No-op until gtag exists, and only once until withdrawn. */
+export function grantAnalyticsConsent() {
   if (typeof window === "undefined") return;
-  Object.assign(window, { [`ga-disable-${measurementId}`]: disabled });
+  const host = window as ConsentWindow;
+  if (host.__primefixConsentGranted) return;
+  if (typeof host.gtag !== "function") return;
+  host.__primefixConsentGranted = 1;
+  host.gtag("consent", "update", CONSENT_GRANTED);
 }
 
-function isGoogleAnalyticsCookieName(name: string) {
-  return name === "_ga" || name.startsWith("_ga_");
+/** Return Consent Mode to denied after Withdraw. Allows a later Accept on the same page. */
+export function denyAnalyticsConsent() {
+  if (typeof window === "undefined") return;
+  const host = window as ConsentWindow;
+  host.__primefixConsentGranted = 0;
+  if (typeof host.gtag !== "function") return;
+  host.gtag("consent", "update", CONSENT_DENIED);
 }
 
-function cookieDomainsForHost(hostname: string) {
-  const bare = hostname.replace(/^www\./i, "");
-  const domains = new Set<string | undefined>([undefined, hostname, `.${hostname}`]);
-  if (bare && bare !== hostname) {
-    domains.add(bare);
-    domains.add(`.${bare}`);
-  }
-  return [...domains];
-}
+const ANALYTICS_COOKIE = /^(?:_ga|_ga_.+|_gid|_gat|_gat_.+)$/;
 
-/** Remove first-party GA cookies this origin can expire (not HttpOnly/server-only cookies). */
-export function clearGoogleAnalyticsCookies() {
-  if (typeof window === "undefined" || typeof document === "undefined") return;
-
+/** Delete first-party Google Analytics cookies this page can access. Leaves the admin session cookie alone. */
+export function clearAnalyticsCookies() {
+  if (typeof document === "undefined") return;
   const names = document.cookie
     .split(";")
-    .map((part) => part.split("=")[0]?.trim())
-    .filter((name): name is string => Boolean(name) && isGoogleAnalyticsCookieName(name));
-
+    .map((part) => part.split("=")[0]?.trim() ?? "")
+    .filter((name) => ANALYTICS_COOKIE.test(name));
   if (!names.length) return;
 
-  const domains = cookieDomainsForHost(window.location.hostname);
-  const paths = ["/", window.location.pathname || "/"];
-  const expire = "Thu, 01 Jan 1970 00:00:00 GMT";
+  const host = window.location.hostname;
+  const domains = new Set<string>(["", host]);
+  if (host && host !== "localhost" && !/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    domains.add(`.${host}`);
+    const parts = host.split(".");
+    if (parts.length > 2) domains.add(`.${parts.slice(-2).join(".")}`);
+  }
 
   for (const name of names) {
-    for (const path of paths) {
-      for (const domain of domains) {
-        const domainPart = domain ? `; domain=${domain}` : "";
-        document.cookie = `${name}=; expires=${expire}; path=${path}${domainPart}`;
-      }
+    for (const domain of domains) {
+      const domainAttr = domain ? `; domain=${domain}` : "";
+      document.cookie = `${name}=; Max-Age=0; path=/${domainAttr}`;
+      document.cookie = `${name}=; Max-Age=0; path=/; Secure${domainAttr}`;
     }
   }
+}
+
+/**
+ * One GA4 bootstrap: consent default denied, then granted when Accept is already stored,
+ * then a single gtag config. Must stay idempotent so client navigations do not load a second tag.
+ */
+export function googleConsentBootstrap(measurementId: string) {
+  if (!/^G-[A-Z0-9]+$/.test(measurementId)) return "";
+  const id = JSON.stringify(measurementId);
+  const storageKey = JSON.stringify(COOKIE_CONSENT_KEY);
+  return `(function(){
+    var path = location.pathname || "/";
+    if (path === "/admin" || path.indexOf("/admin/") === 0) return;
+    if (window.__primefixGa) return;
+    window.__primefixGa = 1;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function gtag(){window.dataLayer.push(arguments);};
+    window.gtag("consent", "default", {
+      ad_storage: "denied",
+      ad_user_data: "denied",
+      ad_personalization: "denied",
+      analytics_storage: "denied",
+      wait_for_update: 500
+    });
+    window.gtag("set", "ads_data_redaction", true);
+    try {
+      if (localStorage.getItem(${storageKey}) === "accepted") {
+        window.__primefixConsentGranted = 1;
+        window.gtag("consent", "update", {
+          ad_storage: "granted",
+          ad_user_data: "granted",
+          ad_personalization: "granted",
+          analytics_storage: "granted"
+        });
+      }
+    } catch (e) {}
+    window.gtag("js", new Date());
+    window.gtag("config", ${id});
+    var script = document.createElement("script");
+    script.async = true;
+    script.src = "https://www.googletagmanager.com/gtag/js?id=" + ${id};
+    document.head.appendChild(script);
+  })();`;
 }

@@ -1,29 +1,18 @@
-"use client";
-
-import { GoogleAnalytics } from "@next/third-parties/google";
-import { useSyncExternalStore } from "react";
-import {
-  COOKIE_CONSENT_EVENT,
-  GA_MEASUREMENT_ID,
-  readCookieConsent,
-} from "@/lib/cookie-consent";
-
-function subscribe(onStoreChange: () => void) {
-  window.addEventListener(COOKIE_CONSENT_EVENT, onStoreChange);
-  window.addEventListener("storage", onStoreChange);
-  return () => {
-    window.removeEventListener(COOKIE_CONSENT_EVENT, onStoreChange);
-    window.removeEventListener("storage", onStoreChange);
-  };
-}
+import Script from "next/script";
+import { GA_MEASUREMENT_ID, googleConsentBootstrap } from "@/lib/cookie-consent";
 
 /**
- * Loads GA4 only after an explicit Accept stored in localStorage.
- * Server/hydration snapshot stays null so no script ships before consent.
+ * Advanced Consent Mode for the existing GA4 tag.
+ * Default signals are denied before gtag.js loads. A stored Accept grants them in the same script.
  */
 export function ConsentAnalytics() {
-  const consent = useSyncExternalStore(subscribe, readCookieConsent, () => null);
-
-  if (consent !== "accepted" || !GA_MEASUREMENT_ID) return null;
-  return <GoogleAnalytics gaId={GA_MEASUREMENT_ID} />;
+  const bootstrap = googleConsentBootstrap(GA_MEASUREMENT_ID);
+  if (!bootstrap) return null;
+  return (
+    <Script
+      id="primefix-ga"
+      strategy="beforeInteractive"
+      dangerouslySetInnerHTML={{ __html: bootstrap }}
+    />
+  );
 }
