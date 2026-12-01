@@ -21,6 +21,7 @@ import { projectReels, type ReelPhoto } from "@/features/home/project-photos";
 import { assetPath } from "@/lib/site";
 import { projectIconOptions } from "@/lib/project-cards";
 import { peekReveal, revealSurface } from "@/lib/cms/reveal";
+import { blogServiceDefault, blogServiceLabelDefault } from "@/lib/cms/blog-page";
 import { removeBlogPost } from "./blog-actions";
 import { removeDeal, removeDealOfferCard } from "./deal-actions";
 import { DEAL_OFFER_ICONS, dealsPage } from "@/lib/cms/deals-page";
@@ -522,7 +523,7 @@ function CardPopover({
             <textarea value={textAt(cms, field.path)} onChange={(event) => setAt(field.path, event.target.value)} />
           ) : (
             <input
-              value={textAt(cms, field.path)}
+              value={getPath(cms, field.path) == null ? field.defaultValue ?? "" : textAt(cms, field.path)}
               inputMode={field.numeric ? "numeric" : undefined}
               onChange={(event) =>
                 setAt(field.path, field.numeric ? Number(event.target.value.replace(/[^\d]/g, "")) || 0 : event.target.value)
@@ -824,6 +825,7 @@ function panelFor(element: HTMLElement): Panel {
 }
 
 type CardField = {
+  defaultValue?: string;
   path: string;
   label: string;
   long?: boolean;
@@ -966,12 +968,18 @@ function cardFields(document: CmsDocument, kind: string, id: string): { image: s
   if (kind === "blog") {
     const index = Number(id);
     if (!Number.isInteger(index) || index < 0) return null;
+    const base = `copy.blogPage.items.${index}`;
+    const postId = textAt(document, `${base}.id`);
     return {
-      image: `copy.blogPage.items.${index}.media`,
+      image: `${base}.media`,
       remove: true,
       texts: [
-        { path: `copy.blogPage.items.${index}.title`, label: "Title" },
-        { path: `copy.blogPage.items.${index}.text`, label: "Description", long: true },
+        { path: `${base}.title`, label: "Title" },
+        { path: `${base}.text`, label: "Description", long: true },
+        { path: `${base}.alt`, label: "Image description" },
+        { path: `${base}.serviceHref`, label: "Service button URL (clear to hide)", defaultValue: blogServiceDefault(postId) },
+        { path: `${base}.serviceLabel`, label: "Service button label", defaultValue: blogServiceLabelDefault(postId) },
+        { path: `${base}.bookingLabel`, label: "Booking button label (clear to hide)", defaultValue: "Book Now" },
       ],
     };
   }

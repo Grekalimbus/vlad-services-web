@@ -17,11 +17,13 @@ function emptyPost(): BlogItem {
 }
 
 export function addBlogPost() {
+  const post = emptyPost();
   updateDraft((document) => {
     const copy = document.copy as { blogPage?: BlogPageCopy };
     if (!copy.blogPage) copy.blogPage = { title: "Blog", items: [] };
-    copy.blogPage.items.push(emptyPost());
+    copy.blogPage.items.push(post);
   });
+  return post.id;
 }
 
 export function removeBlogPost(index: number) {

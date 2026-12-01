@@ -1,3 +1,4 @@
+import { blogPage, indexableBlogPost } from "./cms/blog-page";
 import type { CmsDocument } from "./cms/types";
 import { categoryForPageSlug, isServicePageSlug, pageSlugForCategory } from "./service-pages";
 
@@ -554,18 +555,13 @@ export function pageMeta(pathname: string, source: CmsDocument): PageMeta {
   }
 
   if (path === "/blog") {
-    const title = clip(`Blog | ${document.site.shortName}`, 60);
-    const summary = clip(
-      `Guides and project notes from ${document.site.shortName}. Articles for homeowners in ${area.full} are coming soon.`,
-      160,
-    );
+    const blog = blogPage(document);
+    const heading = blog.title.trim() || "Blog";
     return {
-      ...hiddenPage(document, "Blog", "/blog"),
-      title,
-      description: summary,
-      canonical: publicUrl("/blog"),
-      index: false,
-      follow: true,
+      ...hiddenPage(document, heading, "/blog"),
+      title: clip(`${heading} | ${document.site.shortName}`, 60),
+      description: clip(`Home service tips and project guides from ${document.site.shortName} for homeowners in ${area.full}.`, 160),
+      index: blog.items.some(indexableBlogPost),
       imageAlt: `${document.site.shortName} blog`,
     };
   }

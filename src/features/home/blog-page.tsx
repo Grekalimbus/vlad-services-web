@@ -1,123 +1,131 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useLayoutEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { addBlogPost } from "@/features/editor/blog-actions";
-import { blogPage } from "@/lib/cms/blog-page";
+import { useQuote } from "@/features/quote";
+import { blogPage, blogServiceHref, blogServiceLabelDefault, blogSlug, indexableBlogPost } from "@/lib/cms/blog-page";
 import { useCms, useEditing } from "@/lib/cms/use-cms";
 import { assetPath } from "@/lib/site";
 import { PageFrame } from "@/shared/layout";
-import styles from "./deals-page.module.css";
+import deals from "./deals-page.module.css";
+import styles from "./blog-page.module.css";
 
-function indexFromHash(items: { id: string }[]) {
-  const id = window.location.hash.replace(/^#/, "");
-  if (!id) return 0;
-  const next = items.findIndex((item) => item.id === id);
-  return next >= 0 ? next : 0;
-}
-
-export function BlogPageView() {
+export function BlogPageView({ slug }: { slug?: string }) {
   const cms = useCms();
   const editing = useEditing();
+  const router = useRouter();
+  const { openQuote } = useQuote();
   const page = blogPage(cms);
-  const [active, setActive] = useState(0);
-  const [ready, setReady] = useState(false);
-  const index = page.items.length === 0 ? 0 : Math.min(active, page.items.length - 1);
+  const [draftId, setDraftId] = useState<string>();
+  const [collapsed, setCollapsed] = useState(false);
+  const activeIndex = page.items.findIndex((item) =>
+    editing && draftId ? item.id === draftId : blogSlug(item) === slug,
+  );
+  const firstPublished = page.items.findIndex(indexableBlogPost);
+  const index = activeIndex >= 0 ? activeIndex : editing ? 0 : firstPublished;
   const post = page.items[index];
 
-  useLayoutEffect(() => {
-    setActive(indexFromHash(page.items));
-    setReady(true);
-  }, [page.items]);
-
   useEffect(() => {
-    const sync = () => setActive(indexFromHash(page.items));
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
-  }, [page.items]);
+    if (slug || editing) return;
+    const followLegacyLink = () => {
+      const { hash, search } = window.location;
+      const item = blogPage(cms).items.find((entry) => `#${entry.id}` === hash && indexableBlogPost(entry));
+      if (item) router.replace(`/blog/${blogSlug(item)}/${search}`, { scroll: false });
+    };
+    followLegacyLink();
+    window.addEventListener("hashchange", followLegacyLink);
+    return () => window.removeEventListener("hashchange", followLegacyLink);
+  }, [cms, editing, router, slug]);
+
+  const serviceHref = post ? blogServiceHref(post) : "";
+  const bookingLabel = post?.bookingLabel?.trim() ?? "Book Now";
+  const serviceSlug = /^\/services\/([a-z0-9-]+)\/?$/.exec(serviceHref)?.[1];
+  const base = `copy.blogPage.items.${index}`;
+  const Heading = slug ? "h1" : "h2";
 
   return (
     <PageFrame light flush eyebrow="Blog" title={page.title} hero={<></>}>
-      <div className={styles.layout}>
-        <aside className={styles.sidebar}>
-          <h1 className={styles.pageTitle} data-cms="copy.blogPage.title">
-            {page.title}
-          </h1>
-          <ul className={styles.nav} aria-label="Blog">
-            {page.items.map((item, itemIndex) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  className={styles.item}
-                  aria-current={itemIndex === index ? "true" : undefined}
-                  onClick={() => {
-                    setActive(itemIndex);
-                    const url = new URL(window.location.href);
-                    url.hash = item.id;
-                    window.history.replaceState(null, "", url);
-                  }}
-                >
-                  {item.title}
-                </button>
-              </li>
-            ))}
-          </ul>
-          {editing ? (
-            <button
-              type="button"
-              className={styles.add}
-              onClick={() => {
-                addBlogPost();
-                setActive(page.items.length);
-              }}
-            >
-              New post
-            </button>
-          ) : null}
-        </aside>
-        {!ready ? (
-          <div className={styles.stage} aria-hidden="true" />
-        ) : post ? (
-          <article className={styles.stage}>
-            <figure className={styles.mediaHit} data-cms-card={`blog:${index}`} data-empty={post.media ? undefined : ""}>
-              {post.media ? (
-                post.kind === "video" ? (
-                  <video
-                    key={post.media || post.id}
-                    className={styles.media}
-                    src={assetPath(post.media)}
-                    controls
-                    playsInline
-                    data-cms-src={`copy.blogPage.items.${index}.media`}
-                  />
-                ) : (
-                  <Image
-                    key={post.media || post.id}
-                    src={assetPath(post.media)}
-                    alt={post.alt || post.title}
-                    data-cms-alt={`copy.blogPage.items.${index}.alt`}
-                    width={700}
-                    height={400}
-                    priority
-                    unoptimized={post.media.startsWith("/api/media/")}
-                    className={styles.media}
-                    data-cms-src={`copy.blogPage.items.${index}.media`}
-                  />
-                )
+      <div className={collapsed ? `${deals.shell} ${deals.shellCollapsed}` : deals.shell}>
+        <aside className={deals.sidebar} aria-label="Blog navigation">
+          <div className={deals.sidebarInner}>
+            <div className={deals.sidebarTop}>
+              {slug ? (
+                <Link className={deals.pageTitle} href="/blog/" data-cms="copy.blogPage.title">
+                  {page.title || "—"}
+                </Link>
               ) : (
-                <div className={styles.media} aria-hidden="true" />
+                <h1 className={deals.pageTitle} data-cms="copy.blogPage.title">{page.title || "—"}</h1>
               )}
-            </figure>
-            <h2 className={styles.title} data-cms={`copy.blogPage.items.${index}.title`}>
-              {post.title}
-            </h2>
-            <p className={styles.text} data-cms={`copy.blogPage.items.${index}.text`}>
-              {post.text}
-            </p>
-          </article>
-        ) : (
-          <p className={styles.empty}>No posts yet.</p>
-        )}
+              <button
+                type="button"
+                className={deals.collapse}
+                aria-label={collapsed ? "Expand blog navigation" : "Collapse blog navigation"}
+                aria-expanded={!collapsed}
+                aria-controls="blog-navigation"
+                onClick={() => setCollapsed((value) => !value)}
+              >
+                {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
+              </button>
+            </div>
+            <ul className={deals.nav} id="blog-navigation" hidden={collapsed}>
+              {page.items.map((item, itemIndex) => (
+                editing || indexableBlogPost(item) ? (
+                  <li key={item.id}>
+                    {editing ? (
+                      <button type="button" className={deals.item} aria-current={itemIndex === index ? "true" : undefined}
+                        onClick={() => setDraftId(item.id)}>
+                        {item.title || "—"}
+                      </button>
+                    ) : (
+                      <Link className={`${deals.item} ${styles.navLink}`} href={`/blog/${blogSlug(item)}/`}
+                        aria-current={itemIndex === index ? "true" : undefined}>
+                        {item.title}
+                      </Link>
+                    )}
+                  </li>
+                ) : null
+              ))}
+            </ul>
+            {editing && !collapsed ? (
+              <button type="button" className={deals.add} onClick={() => setDraftId(addBlogPost())}>New post</button>
+            ) : null}
+          </div>
+        </aside>
+
+        <div className={deals.main}>
+          {post ? (
+            <article className={styles.article} data-cms-card={`blog:${index}`}>
+              <Heading className={styles.title} data-cms={`${base}.title`}>{post.title || "—"}</Heading>
+              {post.media || editing ? (
+                <figure className={styles.figure} data-empty={post.media ? undefined : ""}>
+                  {post.media && post.kind === "video" ? (
+                    <video className={styles.media} src={assetPath(post.media)} controls playsInline data-cms-src={`${base}.media`} />
+                  ) : post.media ? (
+                    <Image className={styles.media} src={assetPath(post.media)} alt={post.alt}
+                      width={800} height={450} priority data-cms-src={`${base}.media`} />
+                  ) : <div className={styles.media} aria-hidden="true" />}
+                </figure>
+              ) : null}
+              <p className={styles.text} data-cms={`${base}.text`}>
+                {post.text || "—"}
+              </p>
+              <div className={styles.actions}>
+                {serviceHref && (
+                  <a href={serviceHref} className={styles.secondary}>{post.serviceLabel?.trim() || blogServiceLabelDefault(post.id)}</a>
+                )}
+                {bookingLabel && (
+                  <button type="button" className={styles.primary} onClick={() => openQuote({ service: serviceSlug })}>
+                    {bookingLabel}
+                  </button>
+                )}
+              </div>
+            </article>
+          ) : <p className={deals.empty}>No posts yet.</p>}
+        </div>
       </div>
     </PageFrame>
   );
