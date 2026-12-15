@@ -1,5 +1,6 @@
 "use client";
 
+import { dealsEnabled } from "@/lib/deals-availability";
 import dynamic from "next/dynamic";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
@@ -63,7 +64,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <ReviewPopup />
         </DelayedMount>
       )}
-      {admin ? null : (
+      {admin || !dealsEnabled ? null : (
         <DelayedMount delayMs={35_000}>
           <DealsPopup />
         </DelayedMount>

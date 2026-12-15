@@ -1,5 +1,6 @@
 "use client";
 
+import { dealsEnabled } from "@/lib/deals-availability";
 import Image from "next/image";
 import Link from "next/link";
 import { AREA_SELECT_EVENT, serviceAreas, type AreaSelectDetail } from "@/features/areas/areas";
@@ -84,7 +85,7 @@ export function Footer() {
 	const services = cms.serviceCategories.filter(
 		(category) => category.featured && category.status === "active",
 	);
-	const deals = dealsPage(cms).items;
+	const deals = dealsEnabled ? dealsPage(cms).items : [];
 	const regions = serviceAreas;
 	const googleMapsUrl = cms.googleListing.mapsUrl || brandSocial[0].href;
 
@@ -211,7 +212,7 @@ export function Footer() {
 							</ul>
 						</nav>
 
-						<nav className={`${styles.col} ${styles.dealsCol}`} aria-label="Deals">
+						{dealsEnabled && <nav className={`${styles.col} ${styles.dealsCol}`} aria-label="Deals">
 							<p className={styles.colTitle}>Deals</p>
 							<ul className={styles.colList}>
 								{deals.map((deal) => (
@@ -222,7 +223,7 @@ export function Footer() {
 									</li>
 								))}
 							</ul>
-						</nav>
+						</nav>}
 					</div>
 					<BbbSeal className={styles.bbbSealDesktop} />
 					<div className={styles.bottom}>

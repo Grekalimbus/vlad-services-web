@@ -1,5 +1,6 @@
 "use client";
 
+import { dealsEnabled } from "@/lib/deals-availability";
 import { BrandLogo } from "@/shared/ui";
 import { QuoteCta } from "@/features/quote";
 import { phoneHref } from "@/lib/site";
@@ -170,7 +171,8 @@ function headerLinks(items: HeaderNavItem[]): HeaderLink[] {
 	let areas = items.some(isAreas);
 	let blog = items.some(isBlog);
 	items.forEach((item, index) => {
-		if (isReviews(item) && !deals) {
+		if (!dealsEnabled && /^(?:https?:\/\/(?:www\.)?primefixpros\.com)?\/deals\/?(?:[?#]|$)/i.test(item.href)) return;
+		if (dealsEnabled && isReviews(item) && !deals) {
 			links.push({ href: "/deals", label: "Deals", kind: "deals" });
 			deals = true;
 		}
@@ -179,7 +181,7 @@ function headerLinks(items: HeaderNavItem[]): HeaderLink[] {
 			links.push({ href: "#areas", label: "Areas" });
 			areas = true;
 		}
-		if (isServices(item) && !deals && !items.some(isReviews)) {
+		if (dealsEnabled && isServices(item) && !deals && !items.some(isReviews)) {
 			links.push({ href: "/deals", label: "Deals", kind: "deals" });
 			deals = true;
 		}
@@ -193,7 +195,7 @@ function headerLinks(items: HeaderNavItem[]): HeaderLink[] {
 		}
 	});
 	if (!areas) links.push({ href: "#areas", label: "Areas" });
-	if (!deals) links.push({ href: "/deals", label: "Deals", kind: "deals" });
+	if (dealsEnabled && !deals) links.push({ href: "/deals", label: "Deals", kind: "deals" });
 	if (!faq) links.push({ href: "/#faq", label: "FAQ" });
 	if (!blog) links.push({ href: "/blog", label: "Blog" });
 	return links;

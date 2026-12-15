@@ -1,5 +1,6 @@
 "use client";
 
+import { dealsEnabled } from "@/lib/deals-availability";
 import Image from "next/image";
 import { useCms } from "@/lib/cms/use-cms";
 import { dealsBackground, dealsHeading } from "@/lib/cms/deals-copy";
@@ -95,6 +96,8 @@ export function DealsSignup({
 			document.getElementById(ids.error)?.focus();
 		}
 	}
+
+	if (!dealsEnabled) return null;
 
 	return (
 		<section

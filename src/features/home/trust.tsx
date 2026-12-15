@@ -1,5 +1,6 @@
 "use client";
 
+import { dealsEnabled } from "@/lib/deals-availability";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Briefcase, Calendar, ClipboardList, Gift, Shield, Users } from "lucide-react";
@@ -122,7 +123,7 @@ export function Trust() {
           ))}
         </ul>
 
-        <aside className={styles.promo} aria-label="Offer" data-cms-surface="trust-promo">
+        {dealsEnabled && <aside className={styles.promo} aria-label="Offer" data-cms-surface="trust-promo">
           <div className={styles.promoIcon} aria-hidden="true">
             <Gift size={26} strokeWidth={2.1} />
           </div>
@@ -141,7 +142,7 @@ export function Trust() {
           <Link href={DEALS_TV_HREF} className={styles.promoButton}>
             <span data-cms="copy.home.trustPromo.button">{cmsText(promo.button, editing)}</span>
           </Link>
-        </aside>
+        </aside>}
       </div>
     </section>
   );

@@ -1,3 +1,4 @@
+import { dealsEnabled } from "@/lib/deals-availability";
 import type { MetadataRoute } from "next";
 import { blogPage, blogSlug, indexableBlogPost } from "@/lib/cms/blog-page";
 import { bindCms } from "@/lib/cms/load";
@@ -12,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: { path: string; changeFrequency: "weekly" | "monthly"; priority: number }[] = [
     { path: "/", changeFrequency: "weekly", priority: 1 },
     { path: "/areas", changeFrequency: "monthly", priority: 0.8 },
-    { path: "/deals", changeFrequency: "weekly", priority: 0.7 },
+    ...(dealsEnabled ? [{ path: "/deals", changeFrequency: "weekly" as const, priority: 0.7 }] : []),
     ...(posts.length ? [{ path: "/blog", changeFrequency: "weekly" as const, priority: 0.6 }] : []),
     ...posts.map((post) => ({
       path: `/blog/${blogSlug(post)}`,
