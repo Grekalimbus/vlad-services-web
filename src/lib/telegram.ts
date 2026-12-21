@@ -21,11 +21,13 @@ function telegramEnabled(env: CmsEnv) {
   return flag === "1" || flag === "true" || flag === "yes" || flag === "on";
 }
 
-function telegramConfig(env: CmsEnv) {
-  const token = (env.TELEGRAM_BOT_TOKEN ?? "").trim();
-  const chatId = (env.TELEGRAM_CHAT_ID ?? "").trim();
-  if (!telegramEnabled(env) || !token || !chatId) return null;
-  return { token, chatId };
+function telegramDestinations(env: CmsEnv) {
+  if (!telegramEnabled(env)) return [];
+
+  return [
+    { label: "primary", token: env.TELEGRAM_BOT_TOKEN?.trim(), chatId: env.TELEGRAM_CHAT_ID?.trim() },
+    { label: "secondary", token: env.TELEGRAM_BOT_TOKEN_SECONDARY?.trim(), chatId: env.TELEGRAM_CHAT_ID_SECONDARY?.trim() },
+  ];
 }
 
 export function formatLeadTelegramMessage(lead: LeadNotification) {
@@ -41,34 +43,36 @@ export function formatLeadTelegramMessage(lead: LeadNotification) {
   ].join("\n");
 }
 
-async function sendLeadTelegramNotification(env: CmsEnv, lead: LeadNotification) {
-  const config = telegramConfig(env);
-  if (!config) return;
-
-  const response = await fetch(`https://api.telegram.org/bot${config.token}/sendMessage`, {
+async function sendLeadTelegramNotification(token: string, chatId: string, text: string) {
+  const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     signal: AbortSignal.timeout(8000),
     body: JSON.stringify({
-      chat_id: config.chatId,
-      text: formatLeadTelegramMessage(lead),
+      chat_id: chatId,
+      text,
       disable_web_page_preview: true,
     }),
   });
 
-  if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(`Telegram send failed (${response.status}) ${detail.slice(0, 300)}`);
-  }
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const result = await response.json() as { ok?: boolean };
+  if (!result.ok) throw new Error("Telegram rejected the notification");
 }
 
-/** Awaited after the lead is stored. Failures are logged and do not fail the form. */
+/** Awaited after the lead is stored. Each destination is independent of the others. */
 export async function notifyNewApplication(env: CmsEnv, lead: LeadNotification) {
-  if (!telegramConfig(env)) return;
-  try {
-    await sendLeadTelegramNotification(env, lead);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "unknown";
-    console.error(`Telegram lead notification failed: ${message}`);
-  }
+  const text = formatLeadTelegramMessage(lead);
+  await Promise.all(telegramDestinations(env).map(async ({ label, token, chatId }) => {
+    if (!token || !chatId) {
+      if (token || chatId) console.error(`Telegram ${label} destination is incomplete`);
+      return;
+    }
+    try {
+      await sendLeadTelegramNotification(token, chatId, text);
+    } catch {
+      // Network errors can include the request URL, which contains the bot token.
+      console.error(`Telegram ${label} lead notification failed`);
+    }
+  }));
 }

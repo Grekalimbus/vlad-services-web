@@ -39,6 +39,9 @@ export type CmsEnv = {
   TELEGRAM_BOT_TOKEN?: string;
   /** Destination chat/group id (TEST locally, PROD on Worker). */
   TELEGRAM_CHAT_ID?: string;
+  /** Optional second notification destination. Store both values as Worker secrets. */
+  TELEGRAM_BOT_TOKEN_SECONDARY?: string;
+  TELEGRAM_CHAT_ID_SECONDARY?: string;
   /** "1" / "true" enables outbound Telegram lead notifications. */
   TELEGRAM_ENABLED?: string;
   /** Local viewing of production. Writes throw before any network call. */

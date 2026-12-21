@@ -102,6 +102,8 @@ export function productionReadEnv(): CmsEnv {
     ADMIN_SESSION_SECRET: process.env.ADMIN_SESSION_SECRET,
     TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN,
     TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID,
+    TELEGRAM_BOT_TOKEN_SECONDARY: process.env.TELEGRAM_BOT_TOKEN_SECONDARY,
+    TELEGRAM_CHAT_ID_SECONDARY: process.env.TELEGRAM_CHAT_ID_SECONDARY,
     TELEGRAM_ENABLED: process.env.TELEGRAM_ENABLED,
     readLocal: async () => {
       const rows = await queryProduction("SELECT body FROM documents WHERE id = ?", ["site"]);

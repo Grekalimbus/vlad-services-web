@@ -13,6 +13,8 @@ export function localEnv(): CmsEnv {
     CF_ACCESS_AUD: process.env.CF_ACCESS_AUD,
     TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN,
     TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID,
+    TELEGRAM_BOT_TOKEN_SECONDARY: process.env.TELEGRAM_BOT_TOKEN_SECONDARY,
+    TELEGRAM_CHAT_ID_SECONDARY: process.env.TELEGRAM_CHAT_ID_SECONDARY,
     TELEGRAM_ENABLED: process.env.TELEGRAM_ENABLED,
     readApplications: async () => {
       try {
