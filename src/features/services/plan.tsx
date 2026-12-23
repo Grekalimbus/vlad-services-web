@@ -346,7 +346,7 @@ function QuizForm({
 	const [errors, setErrors] = useState<{ name?: boolean; phone?: boolean; zip?: boolean; hearAbout?: boolean }>({});
 	const serviceName =
 		cms.serviceCategories.find((item) => item.id === "tv-mounting" || item.slug === "tv-mounting")?.name?.trim() ||
-		"TV Technician";
+		"TV Mounting";
 
 	async function onSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();

@@ -1,0 +1,24 @@
+.pageTitle {
+  margin: 0;
+  padding: 30px 1.25rem;
+  background: #07111a;
+  color: #0076fe;
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.pageTitlePlace {
+  color: #fff;
+}
+
+@media (max-width: 767px) {
+  .pageTitle {
+    padding: 24px 0.75rem;
+    font-size: min(2rem, calc((100vw - 1.5rem) / 12.6));
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+}

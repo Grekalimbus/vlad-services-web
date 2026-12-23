@@ -5,13 +5,16 @@ import { Faq } from "@/features/home";
 import { DealsSignup } from "@/features/home/deals-signup";
 import { Additionals, Plan, TvBand, TvPhotoMarquee } from "@/features/services";
 import { PageFrame } from "@/shared/layout";
+import { cmsText } from "@/lib/cms/blank";
 import { tvSteps } from "@/lib/cms/tv-page";
-import { useCms } from "@/lib/cms/use-cms";
+import { useCms, useEditing } from "@/lib/cms/use-cms";
 import { ProcessSteps } from "./process-steps";
 import { TvShowcase } from "./tv-showcase";
+import styles from "./tv-mounting-page.module.css";
 
 export function TvMountingPage() {
   const cms = useCms();
+  const editing = useEditing();
   const page = cms.copy.tvPage;
   const cards = cms.copy.home.works.cards;
   const cardIndex = cards.findIndex(
@@ -31,6 +34,8 @@ export function TvMountingPage() {
       : galleryPhotos;
   const gallery =
     cardPhotos.length > 0 ? `slides:copy.home.works.cards.${cardIndex}.photos` : "photos:tv-mounting";
+  const title = cmsText(page.title, editing);
+  const place = title.match(/^(.*?)(\s+in\s+San\s+Diego)\s*$/i);
 
   return (
     <PageFrame
@@ -39,9 +44,21 @@ export function TvMountingPage() {
       title={page.title}
       description={page.description}
       hero={
-        <div data-cms-gallery={gallery} data-empty={reel.length === 0 ? "" : undefined}>
-          <TvPhotoMarquee photos={reel} seamless />
-        </div>
+        <>
+          <h1 className={styles.pageTitle} data-cms="copy.tvPage.title">
+            {place ? (
+              <>
+                {place[1]}
+                <span className={styles.pageTitlePlace}>{place[2]}</span>
+              </>
+            ) : (
+              title
+            )}
+          </h1>
+          <div data-cms-gallery={gallery} data-empty={reel.length === 0 ? "" : undefined}>
+            <TvPhotoMarquee photos={reel} seamless heading={false} />
+          </div>
+        </>
       }
     >
       <Plan />

@@ -50,7 +50,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Never reset, reseed, or replace production CMS content.
 - Code deployment must never overwrite D1/R2 data.
-- Never push, deploy, modify production data, or change Cloudflare configuration without explicit approval for that action.
+- Never push, deploy, modify production data, or change Cloudflare configuration without explicit approval for that action. Approval to release production code includes pushing the exact source revision for that release to GitHub.
+- Keep production application code synchronized with GitHub. Commit the complete release source and push it before deploying, then build from that committed revision. Never deploy uncommitted source changes or unrelated local changes.
+- Verify the remote commit and active Cloudflare Worker version after each release, and record the Git commit in the Worker version tag or deployment message. If a deployment fails, report the mismatch and resolve it before completing the release.
+- Keep credentials in local environment files or Cloudflare secrets, and keep CMS data in D1/R2. Do not commit private client data or credentials to GitHub.
 - Local development must reflect authoritative CMS data without manual synchronization.
 
 ### 6. Regression Protection

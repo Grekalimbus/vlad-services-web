@@ -21,7 +21,7 @@ export function TvDiscountDialog({ id, onClose }: { id: "2" | "3" | "4plus"; onC
 	const offer = planOffers(cms)[id];
 	const serviceName =
 		cms.serviceCategories.find((item) => item.id === "tv-mounting" || item.slug === "tv-mounting")?.name?.trim() ||
-		"TV Technician";
+		"TV Mounting";
 	const titleId = useId();
 	const nameId = useId();
 	const phoneId = useId();

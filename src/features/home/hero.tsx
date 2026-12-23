@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import { useLayoutEffect } from "react";
-import { useCms } from "@/lib/cms/use-cms";
+import { useQuote } from "@/features/quote";
+import { useCms, useEditing } from "@/lib/cms/use-cms";
 import { socialLinks } from "@/lib/social";
-import { HashLink } from "@/shared/layout/hash-link";
 import { assetPath } from "@/lib/site";
 import styles from "./hero.module.css";
 
@@ -101,6 +101,8 @@ function syncHeroViewport() {
 export function Hero() {
   useLayoutEffect(() => syncHeroViewport(), []);
   const cms = useCms();
+  const editing = useEditing();
+  const { openQuote } = useQuote();
   const hero = cms.copy.home.hero;
   const builderSrc = hero.builder;
   const kicker = hero.kicker;
@@ -147,9 +149,16 @@ export function Hero() {
               </p>
 
               <div className={styles.actions}>
-                <HashLink href="/#services" className={styles.startButton}>
+                <button
+                  type="button"
+                  className={styles.startButton}
+                  onClick={() => {
+                    if (editing) return;
+                    openQuote();
+                  }}
+                >
                   <span data-cms="ctas.letsStart">{cms.ctas.letsStart}</span>
-                </HashLink>
+                </button>
               </div>
             </div>
 
